@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="曼荼羅">
+<meta name="theme-color" content="#080f1e">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>曼荼羅チャート</title>
+<style>
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-h: 52px;
+  --footer-h: 56px;
+  --font: -apple-system, 'Hiragino Kaku Gothic ProN', sans-serif;
+
+  --bg: #080f1e;
+  --surface: #0d1b2a;
+  --surface2: #111f30;
+
+  --gold: #e8c547;
+  --gold-dim: #7a6420;
+  --blue: #7ec8e3;
+  --blue-dim: #2a5060;
+  --practice: #c9d6df;
+  --muted: #4a6070;
+
+  --cell-size: 70px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--practice);
+  font-family: var(--font);
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* ── Header ── */
+.header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: calc(var(--header-h) + var(--safe-top));
+  padding-top: var(--safe-top);
+  background: rgba(8,15,30,0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 0.5px solid #1e3040;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 16px;
+  padding-right: 16px;
+  z-index: 100;
+}
+
+.header-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.1em;
+}
+
+.header-right {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 34px; height: 34px;
+  border-radius: 8px;
+  border: 0.5px solid #1e3a50;
+  background: var(--surface2);
+  color: var(--blue);
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  -webkit-user-select: none;
+}
+.icon-btn:active { opacity: 0.6; }
+
+/* ── Scroll canvas ── */
+.canvas {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top));
+  bottom: calc(var(--footer-h) + var(--safe-bottom));
+  left: 0; right: 0;
+  overflow: scroll;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+
+.canvas-inner {
+  display: inline-block;
+  padding: 20px;
+}
+
+/* ── Mandala grid ── */
+.mandala {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 5px;
+}
+
+.block {
+  display: grid;
+  grid-template-columns: repeat(3, var(--cell-size));
+  grid-template-rows: repeat(3, var(--cell-size));
+  gap: 2px;
+}
+
+.cell {
+  width: var(--cell-size);
+  height: var(--cell-size);
+  border-radius: 5px;
+  border: 1px solid;
+  position: relative;
+  display: flex;
+}
+
+.cell textarea {
+  width: 100%; height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font-family: var(--font);
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: center;
+  padding: 4px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Cell types */
+.cell-main {
+  background: #1e1500;
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(232,197,71,0.25);
+}
+.cell-main textarea {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cell-base {
+  background: #081822;
+  border-color: var(--blue);
+  box-shadow: 0 0 6px rgba(126,200,227,0.1);
+}
+.cell-base textarea {
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.cell-base-repeat {
+  background: #060f18;
+  border-color: #1e4050;
+  border-style: dashed;
+}
+.cell-base-repeat textarea {
+  color: #3a7a90;
+  font-size: 9.5px;
+}
+
+.cell-practice {
+  background: #0a1520;
+  border-color: #1a3040;
+}
+.cell-practice textarea {
+  color: var(--practice);
+  font-size: 10px;
+}
+
+/* ── Footer ── */
+.footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: calc(var(--footer-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: rgba(8,15,30,0.97);
+  border-top: 0.5px solid #1e3040;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-left: 8px;
+  padding-right: 8px;
+  z-index: 100;
+}
+
+.foot-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 9px;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 8px;
+  -webkit-user-select: none;
+}
+.foot-btn:active { background: #1a2a3a; color: var(--blue); }
+.foot-btn .icon { font-size: 20px; }
+.foot-btn.active { color: var(--gold); }
+
+/* ── Modal / Sheet ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+}
+.overlay.open { display: flex; }
+
+.sheet {
+  width: 100%;
+  background: #0d1b2a;
+  border-radius: 20px 20px 0 0;
+  border-top: 0.5px solid #1e3a50;
+  padding: 0 0 env(safe-area-inset-bottom, 16px);
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: #2a4050;
+  border-radius: 2px;
+  margin: 12px auto 8px;
+}
+
+.sheet-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gold);
+  text-align: center;
+  padding: 4px 0 12px;
+  border-bottom: 0.5px solid #1e3040;
+}
+
+.sheet-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  font-size: 16px;
+  color: var(--practice);
+  border-bottom: 0.5px solid #0f2030;
+  cursor: pointer;
+  -webkit-user-select: none;
+}
+.sheet-item:active { background: #1a2a3a; }
+.sheet-item .si-icon { font-size: 22px; width: 28px; text-align: center; }
+.sheet-item .si-label { flex: 1; }
+.sheet-item .si-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.sheet-item.danger { color: #c97a7a; }
+
+/* ── Legend overlay ── */
+.legend-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0,0,0,0.7);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.legend-overlay.open { display: flex; }
+.legend-box {
+  background: #0d1b2a;
+  border: 0.5px solid #1e3a50;
+  border-radius: 16px;
+  padding: 20px;
+  width: 280px;
+}
+.legend-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 14px;
+  text-align: center;
+}
+.legend-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.legend-dot {
+  width: 14px; height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.legend-text { font-size: 13px; color: var(--practice); line-height: 1.5; }
+.legend-text strong { display: block; font-weight: 600; margin-bottom: 2px; }
+.legend-close {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 0.5px solid #2a4050;
+  background: transparent;
+  color: var(--blue);
+  font-size: 15px;
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top) + 12px);
+  left: 50%; transform: translateX(-50%);
+  background: #0e2a1e;
+  color: #5dbb8a;
+  border: 0.5px solid #2a6040;
+  border-radius: 20px;
+  padding: 8px 20px;
+  font-size: 13px;
+  white-space: nowrap;
+  z-index: 300;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* ── Counter bar ── */
+.counter-bar {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top));
+  left: 0; right: 0;
+  height: 2px;
+  background: #1a2a3a;
+  z-index: 99;
+}
+.counter-fill {
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.3s;
+  border-radius: 0 2px 2px 0;
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-title">曼荼羅チャート</div>
+  <div class="header-right">
+    <div class="icon-btn" onclick="showLegend()">?</div>
+    <div class="icon-btn" onclick="showMenu()">☰</div>
+  </div>
+</div>
+
+<!-- Progress bar -->
+<div class="counter-bar"><div class="counter-fill" id="fill"></div></div>
+
+<!-- Scroll canvas -->
+<div class="canvas" id="canvas">
+  <div class="canvas-inner">
+    <div class="mandala" id="mandala"></div>
+    <div style="text-align:center;margin-top:12px;font-size:10px;color:#2a4050;">
+      9×9 = 81マス ｜ 自動保存オン
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="foot-btn" onclick="scrollToCenter()">
+    <span class="icon">🎯</span>中心へ
+  </div>
+  <div class="foot-btn" onclick="saveJSON()">
+    <span class="icon">💾</span>保存
+  </div>
+  <div class="foot-btn" onclick="document.getElementById('fileInput').click()">
+    <span class="icon">📂</span>読込
+  </div>
+  <div class="foot-btn" onclick="showMenu()">
+    <span class="icon">⋯</span>その他
+  </div>
+</div>
+
+<!-- Menu sheet -->
+<div class="overlay" id="menuOverlay" onclick="closeMenu(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">メニュー</div>
+    <div class="sheet-item" onclick="saveJSON();closeMenu()">
+      <span class="si-icon">💾</span>
+      <div><div class="si-label">JSONで保存</div><div class="si-sub">iPhoneのファイルアプリに保存</div></div>
+    </div>
+    <div class="sheet-item" onclick="document.getElementById('fileInput').click();closeMenu()">
+      <span class="si-icon">📂</span>
+      <div><div class="si-label">JSONを読み込む</div><div class="si-sub">以前のデータを復元</div></div>
+    </div>
+    <div class="sheet-item" onclick="copyText();closeMenu()">
+      <span class="si-icon">📋</span>
+      <div><div class="si-label">テキストをコピー</div><div class="si-sub">全セルの内容をコピー</div></div>
+    </div>
+    <div class="sheet-item danger" onclick="clearAll();closeMenu()">
+      <span class="si-icon">🗑</span>
+      <div><div class="si-label">全消去</div><div class="si-sub">入力内容をすべて消す</div></div>
+    </div>
+    <div class="sheet-item" onclick="closeMenu()" style="justify-content:center;color:var(--muted);">
+      キャンセル
+    </div>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend-overlay" id="legendOverlay" onclick="closeLegend()">
+  <div class="legend-box" onclick="event.stopPropagation()">
+    <div class="legend-title">凡例</div>
+    <div class="legend-row">
+      <div class="legend-dot" style="background:#e8c547;box-shadow:0 0 6px rgba(232,197,71,0.4)"></div>
+      <div class="legend-text"><strong>メインゴール（1マス）</strong>中心に置く大きな目標</div>
+    </div>
+    <div class="legend-row">
+      <div class="legend-dot" style="background:#0e1e30;border:1px solid #7ec8e3"></div>
+      <div class="legend-text"><strong>基礎思考（8マス）</strong>ゴールを支える8つの要素</div>
+    </div>
+    <div class="legend-row">
+      <div class="legend-dot" style="background:#060f18;border:1px dashed #3a7a90"></div>
+      <div class="legend-text"><strong>基礎思考の再掲（8マス）</strong>外周ブロック中心に自動表示</div>
+    </div>
+    <div class="legend-row">
+      <div class="legend-dot" style="background:#0a1520;border:1px solid #1a3040"></div>
+      <div class="legend-text"><strong>実践思考（64マス）</strong>各基礎思考を深掘りする行動</div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px;">合計 81マス（9×9）</div>
+    <button class="legend-close" onclick="closeLegend()">閉じる</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- File input -->
+<input type="file" id="fileInput" accept=".json" style="display:none" onchange="handleFile(event)">
+
+<script>
+const cells = {};
+
+const baseOrder = [
+  [0,0],[0,1],[0,2],
+  [1,0],      [1,2],
+  [2,0],[2,1],[2,2]
+];
+
+function getType(r, c) {
+  const br = Math.floor(r/3), bc = Math.floor(c/3);
+  const lr = r%3, lc = c%3;
+  const isCenter = lr===1 && lc===1;
+  const isCenterBlock = br===1 && bc===1;
+  if (isCenterBlock && isCenter) return 'main';
+  if (isCenterBlock) return 'base';
+  if (isCenter) return 'base-repeat';
+  return 'practice';
+}
+
+function getBaseIndex(lr, lc) {
+  return baseOrder.findIndex(([a,b]) => a===lr && b===lc);
+}
+
+function getBlockBaseIndex(br, bc) {
+  return baseOrder.findIndex(([a,b]) => a===br && b===bc);
+}
+
+function buildGrid() {
+  const mandala = document.getElementById('mandala');
+  for (let br=0; br<3; br++) {
+    for (let bc=0; bc<3; bc++) {
+      const block = document.createElement('div');
+      block.className = 'block';
+      for (let lr=0; lr<3; lr++) {
+        for (let lc=0; lc<3; lc++) {
+          const r=br*3+lr, c=bc*3+lc;
+          const type = getType(r,c);
+          const cell = document.createElement('div');
+          cell.className = 'cell cell-' + (type==='base-repeat'?'base-repeat':type==='main'?'main':type==='base'?'base':'practice');
+          const ta = document.createElement('textarea');
+          ta.dataset.r=r; ta.dataset.c=c; ta.dataset.type=type;
+
+          if (type==='main') ta.placeholder='メインゴール';
+          else if (type==='base') { const i=getBaseIndex(lr,lc); ta.dataset.baseIdx=i; ta.placeholder='基礎思考 '+(i+1); }
+          else if (type==='base-repeat') { const i=getBlockBaseIndex(br,bc); ta.dataset.baseIdx=i; ta.placeholder='基礎思考 '+(i+1); ta.readOnly=true; }
+          else ta.placeholder='';
+
+          if (type==='base') {
+            ta.addEventListener('input', () => {
+              syncRepeats(parseInt(ta.dataset.baseIdx), ta.value);
+              autoSave(); updateProgress();
+            });
+          } else if (type!=='base-repeat') {
+            ta.addEventListener('input', () => { autoSave(); updateProgress(); });
+          }
+
+          cell.appendChild(ta);
+          block.appendChild(cell);
+          cells[r+'_'+c] = {type, ta};
+        }
+      }
+      mandala.appendChild(block);
+    }
+  }
+}
+
+function syncRepeats(idx, val) {
+  Object.values(cells).forEach(({type,ta}) => {
+    if (type==='base-repeat' && parseInt(ta.dataset.baseIdx)===idx) ta.value=val;
+  });
+}
+
+function updateProgress() {
+  const total = 81;
+  const filled = Object.values(cells).filter(({type,ta}) => type!=='base-repeat' && ta.value.trim()!=='').length;
+  const realTotal = 81 - 8; // base-repeat is auto, so 73 fillable
+  document.getElementById('fill').style.width = (filled/realTotal*100)+'%';
+}
+
+function getAllData() {
+  const d={};
+  Object.entries(cells).forEach(([k,{type,ta}]) => { if(type!=='base-repeat') d[k]={type,value:ta.value}; });
+  return d;
+}
+
+function setAllData(d) {
+  Object.entries(d).forEach(([k,{value}]) => { if(cells[k]) cells[k].ta.value=value; });
+  for(let i=0;i<8;i++){
+    const bc=Object.values(cells).find(({type,ta})=>type==='base'&&parseInt(ta.dataset.baseIdx)===i);
+    if(bc) syncRepeats(i,bc.ta.value);
+  }
+  updateProgress();
+}
+
+function autoSave() {
+  try { localStorage.setItem('mandala_v2', JSON.stringify(getAllData())); } catch{}
+}
+
+function saveJSON() {
+  const d=getAllData();
+  const main=cells['4_4']?.ta.value||'';
+  const name='mandala_'+(main?main.slice(0,10)+'_':'')+new Date().toISOString().slice(0,10)+'.json';
+  const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=name; a.click();
+  URL.revokeObjectURL(url);
+  toast('保存しました');
+}
+
+function handleFile(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try { setAllData(JSON.parse(ev.target.result)); autoSave(); toast('読み込みました'); }
+    catch { toast('読み込みに失敗しました'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+function clearAll() {
+  if(!confirm('全データを消去しますか？')) return;
+  Object.values(cells).forEach(({ta})=>ta.value='');
+  try{localStorage.removeItem('mandala_v2');}catch{}
+  updateProgress();
+  toast('全消去しました');
+}
+
+function copyText() {
+  const lines=[];
+  const main=cells['4_4']?.ta.value;
+  if(main) lines.push('【メインゴール】'+main,'');
+  for(let i=0;i<8;i++){
+    const bc=Object.values(cells).find(({type,ta})=>type==='base'&&parseInt(ta.dataset.baseIdx)===i);
+    if(bc?.ta.value) {
+      lines.push('【基礎思考'+(i+1)+'】'+bc.ta.value);
+      Object.values(cells).filter(({type,ta})=>type==='practice').forEach(({ta})=>{
+        if(ta.value.trim()) lines.push('  ・'+ta.value);
+      });
+    }
+  }
+  navigator.clipboard?.writeText(lines.join('\n')).then(()=>toast('コピーしました')).catch(()=>toast('コピー失敗'));
+}
+
+function scrollToCenter() {
+  const canvas=document.getElementById('canvas');
+  const inner=document.querySelector('.canvas-inner');
+  const iw=inner.scrollWidth, ih=inner.scrollHeight;
+  canvas.scrollTo({left:(iw-canvas.clientWidth)/2,top:(ih-canvas.clientHeight)/2,behavior:'smooth'});
+}
+
+function showMenu() { document.getElementById('menuOverlay').classList.add('open'); }
+function closeMenu(e) {
+  if(!e||e.target===document.getElementById('menuOverlay')||!e.target.closest('.sheet')||e.target.closest('.sheet-item[onclick*=closeMenu]'))
+    document.getElementById('menuOverlay').classList.remove('open');
+}
+function showLegend() { document.getElementById('legendOverlay').classList.add('open'); }
+function closeLegend() { document.getElementById('legendOverlay').classList.remove('open'); }
+
+function toast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// Init
+buildGrid();
+try {
+  const saved=localStorage.getItem('mandala_v2');
+  if(saved) setAllData(JSON.parse(saved));
+} catch{}
+updateProgress();
+setTimeout(scrollToCenter, 100);
+
+// Service worker
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+console.assert(Object.keys(cells).length===81,'81マス確認');
+</script>
+</body>
+</html>
